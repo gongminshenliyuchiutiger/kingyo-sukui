@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>金魚すくい｜日式3D夏祭撈金魚</title>
+
+  <!-- Google Fonts：全站統一使用日式明朝宋體 (Noto Serif TC) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;500;600;700;900&display=swap" rel="stylesheet" />
+
+  <!-- Font Awesome 6 (全面使用 Font Awesome 圖示) -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer" />
+
+  <!-- 主樣式表 -->
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <!-- 夏祭典夜空燈籠裝飾層 -->
+  <div class="festival-lanterns" aria-hidden="true">
+    <div class="lantern lantern-1"><span>祭</span></div>
+    <div class="lantern lantern-2"><span>金</span></div>
+    <div class="lantern lantern-3"><span>魚</span></div>
+    <div class="lantern lantern-4"><span>夏</span></div>
+  </div>
+
+  <!-- 3D 遊戲畫布容器 -->
+  <main id="game-container" aria-label="3D金魚すくい遊戲畫面">
+    <canvas id="game-canvas"></canvas>
+
+    <!-- 漂浮得分與提示文字層 -->
+    <div id="floating-layer" aria-hidden="true"></div>
+
+    <!-- 頂部 HUD 資訊列 -->
+    <header class="hud-top">
+      <div class="hud-brand">
+        <div class="brand-emblem">
+          <i class="fa-solid fa-fish-fins"></i>
+        </div>
+        <div class="brand-text">
+          <h1>金魚すくい</h1>
+          <span class="brand-sub">夏祭・縁日 3D</span>
+        </div>
+      </div>
+
+      <div class="hud-stats">
+        <div class="stat-pill" title="目前分數">
+          <i class="fa-solid fa-trophy stat-icon gold"></i>
+          <div class="stat-info">
+            <span class="stat-label">分數</span>
+            <strong id="score-val">0</strong>
+          </div>
+        </div>
+
+        <div class="stat-pill" title="已撈起金魚數量">
+          <i class="fa-solid fa-fish stat-icon vermilion"></i>
+          <div class="stat-info">
+            <span class="stat-label">捕獲</span>
+            <strong id="caught-val">0</strong>
+          </div>
+        </div>
+
+        <div class="stat-pill" title="剩餘時間">
+          <i class="fa-solid fa-hourglass-half stat-icon sky"></i>
+          <div class="stat-info">
+            <span class="stat-label">時間</span>
+            <strong id="timer-val">60</strong>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-actions">
+        <button id="btn-sound" class="icon-btn" type="button" title="切換音效" aria-label="切換音效">
+          <i class="fa-solid fa-volume-high"></i>
+        </button>
+        <button id="btn-help" class="icon-btn" type="button" title="玩法說明" aria-label="玩法說明">
+          <i class="fa-solid fa-circle-question"></i>
+        </button>
+        <button id="btn-restart" class="icon-btn" type="button" title="重新開始" aria-label="重新開始">
+          <i class="fa-solid fa-rotate-right"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- 紙網狀態與耐久度面板 -->
+    <aside class="poi-panel" aria-label="紙網狀態">
+      <div class="poi-row">
+        <span class="poi-title">
+          <i class="fa-solid fa-layer-group"></i>
+          紙網剩餘
+        </span>
+        <div id="poi-lives" class="poi-lives" aria-label="剩餘紙網數量">
+          <i class="fa-solid fa-circle-dot active"></i>
+          <i class="fa-solid fa-circle-dot active"></i>
+          <i class="fa-solid fa-circle-dot active"></i>
+        </div>
+      </div>
+      <div class="durability-wrap">
+        <div class="durability-header">
+          <span><i class="fa-solid fa-shield-halved"></i> 紙面耐久</span>
+          <span id="durability-pct">100%</span>
+        </div>
+        <div class="durability-bar-bg">
+          <div id="durability-bar" class="durability-bar-fill"></div>
+        </div>
+      </div>
+      <div id="combo-badge" class="combo-badge hidden">
+        <i class="fa-solid fa-fire"></i>
+        <span id="combo-text">2 連撈!</span>
+      </div>
+    </aside>
+
+    <!-- 手機/桌機操作小提示 -->
+    <div id="control-hint" class="control-hint">
+      <i class="fa-solid fa-hand-pointer"></i>
+      <span>移動瞄準金魚，<strong>按住</strong>下水，對準後<strong>放開</strong>撈起！</span>
+    </div>
+
+    <!-- 開始畫面 Modal -->
+    <section id="start-modal" class="modal-overlay">
+      <div class="modal-card japanese-card">
+        <div class="card-corner tl"></div>
+        <div class="card-corner tr"></div>
+        <div class="card-corner bl"></div>
+        <div class="card-corner br"></div>
+
+        <div class="modal-badge">
+          <i class="fa-solid fa-torii-gate"></i>
+          <span>夏祭縁日</span>
+        </div>
+        <h2 class="modal-title">3D 金魚すくい</h2>
+        <p class="modal-subtitle">在微光蕩漾的檜木水池中，體驗道地日式撈金魚</p>
+
+        <div class="fish-guide">
+          <div class="fish-guide-item">
+            <span class="fish-dot red"><i class="fa-solid fa-fish"></i></span>
+            <div>
+              <strong>和金</strong>
+              <small>10 分・輕巧好撈</small>
+            </div>
+          </div>
+          <div class="fish-guide-item">
+            <span class="fish-dot black"><i class="fa-solid fa-fish"></i></span>
+            <div>
+              <strong>出目金</strong>
+              <small>25 分・活潑敏捷</small>
+            </div>
+          </div>
+          <div class="fish-guide-item">
+            <span class="fish-dot calico"><i class="fa-solid fa-fish"></i></span>
+            <div>
+              <strong>琉金</strong>
+              <small>40 分・份量十足</small>
+            </div>
+          </div>
+          <div class="fish-guide-item">
+            <span class="fish-dot gold"><i class="fa-solid fa-crown"></i></span>
+            <div>
+              <strong>黃金錦鯉</strong>
+              <small>100 分・稀有傳說</small>
+            </div>
+          </div>
+        </div>
+
+        <div class="rules-box">
+          <p><i class="fa-solid fa-computer-mouse"></i> <strong>操作方式：</strong>移動游標（或手指滑動）控制紙網；<strong>按住</strong>將紙網浸入水中，移到金魚下方後<strong>放開</strong>即可撈起。</p>
+          <p><i class="fa-solid fa-droplet"></i> <strong>紙網秘訣：</strong>浸水過久、在水中急速拖動或撈大魚都會消耗耐久，小心別把紙網弄破囉！</p>
+        </div>
+
+        <div class="modal-actions">
+          <button id="btn-start-game" class="primary-btn" type="button">
+            <i class="fa-solid fa-play"></i>
+            <span>開始撈金魚</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 結算畫面 Modal -->
+    <section id="gameover-modal" class="modal-overlay hidden">
+      <div class="modal-card japanese-card">
+        <div class="card-corner tl"></div>
+        <div class="card-corner tr"></div>
+        <div class="card-corner bl"></div>
+        <div class="card-corner br"></div>
+
+        <div class="modal-badge">
+          <i class="fa-solid fa-award"></i>
+          <span id="result-rank">祭典達人</span>
+        </div>
+        <h2 id="gameover-title" class="modal-title">時間到！</h2>
+        <p id="gameover-reason" class="modal-subtitle">精彩的夏夜撈金魚體驗</p>
+
+        <div class="result-grid">
+          <div class="result-box">
+            <i class="fa-solid fa-trophy gold"></i>
+            <span class="res-label">總得分</span>
+            <strong id="final-score">0</strong>
+          </div>
+          <div class="result-box">
+            <i class="fa-solid fa-fish vermilion"></i>
+            <span class="res-label">捕獲金魚</span>
+            <strong id="final-caught">0</strong>
+          </div>
+          <div class="result-box">
+            <i class="fa-solid fa-fire orange"></i>
+            <span class="res-label">最高連撈</span>
+            <strong id="final-combo">0</strong>
+          </div>
+          <div class="result-box">
+            <i class="fa-solid fa-star gold"></i>
+            <span class="res-label">歷史最高</span>
+            <strong id="best-score">0</strong>
+          </div>
+        </div>
+
+        <div class="fish-breakdown" aria-label="捕獲魚種明細">
+          <span class="breakdown-chip red"><i class="fa-solid fa-fish"></i> 和金 <strong id="cnt-wakin">0</strong></span>
+          <span class="breakdown-chip black"><i class="fa-solid fa-fish"></i> 出目金 <strong id="cnt-demekin">0</strong></span>
+          <span class="breakdown-chip calico"><i class="fa-solid fa-fish"></i> 琉金 <strong id="cnt-ryukin">0</strong></span>
+          <span class="breakdown-chip gold"><i class="fa-solid fa-crown"></i> 錦鯉 <strong id="cnt-goldkoi">0</strong></span>
+        </div>
+
+        <div class="modal-actions">
+          <button id="btn-play-again" class="primary-btn" type="button">
+            <i class="fa-solid fa-rotate-right"></i>
+            <span>再玩一局</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 玩法說明 Modal -->
+    <section id="help-modal" class="modal-overlay hidden">
+      <div class="modal-card japanese-card compact-card">
+        <div class="card-corner tl"></div>
+        <div class="card-corner tr"></div>
+        <div class="card-corner bl"></div>
+        <div class="card-corner br"></div>
+
+        <h2 class="modal-title"><i class="fa-solid fa-scroll"></i> 撈金魚秘笈</h2>
+        <ul class="help-list">
+          <li><i class="fa-solid fa-hand-pointer"></i> <span><strong>瞄準與下水：</strong>移動紙網靠近目標，按住滑鼠左鍵或螢幕將紙網浸入水中。</span></li>
+          <li><i class="fa-solid fa-arrow-up-from-water-pump"></i> <span><strong>瞬間撈起：</strong>當金魚游到紙網正上方時放開，即可將金魚甩進日式接魚碗！</span></li>
+          <li><i class="fa-solid fa-bolt"></i> <span><strong>連撈加分：</strong>連續成功撈起金魚可觸發 Combo 加成，一次撈多條分數更高！</span></li>
+          <li><i class="fa-solid fa-heart-crack"></i> <span><strong>愛護紙網：</strong>共有 3 張紙網，紙張浸水或快速攪動水面都會受損，破損後會自動更換下一張。</span></li>
+        </ul>
+        <div class="modal-actions">
+          <button id="btn-close-help" class="primary-btn" type="button">
+            <i class="fa-solid fa-check"></i>
+            <span>我知道了</span>
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 左下角可自由拖曳的吉祥物（懸停霓虹彩色發光抖動） -->
+  <div id="mascot-widget" class="mascot-widget" role="button" tabindex="0" aria-label="吉祥物，可拖曳移動">
+    <img src="image/LiyuChillGuy.svg" alt="LiyuChillGuy 吉祥物" draggable="false" />
+  </div>
+
+  <!-- 頁面下方頁尾：FB粉絲專頁在上方，Copyright在下方 -->
+  <footer class="site-footer">
+    <div class="footer-social">
+      <a href="https://www.facebook.com/happyliyuchilltiger/" target="_blank" rel="noopener noreferrer" class="fb-link">
+        <i class="fa-brands fa-facebook"></i>
+        <span>快樂鯉魚秋老虎</span>
+      </a>
+    </div>
+    <div class="footer-copyright">
+      Copyright © Liyuchiutiger Gongminshen
+    </div>
+  </footer>
+
+  <!-- Three.js (UMD版本，確保本機 file:// 與網頁伺服器皆可流暢運作) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+
+  <!-- 遊戲腳本模組 -->
+  <script src="js/audio.js"></script>
+  <script src="js/textures.js"></script>
+  <script src="js/mascot.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>
